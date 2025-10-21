@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import axios, { type AxiosProgressEvent } from 'axios';
+
 /*
 Paleta de colores:
 #121212: Fondo muy oscuro (Contenedor de la página)
@@ -10,6 +11,15 @@ Paleta de colores:
 #A8A8A8: Texto secundario/Placeholder
 #E0E0E0: Texto principal
 */
+
+
+const api = axios.create({
+  baseURL: '', // Vacio para asegurar que Axios use la URL absoluta.
+  timeout: 10000,
+});
+
+const API_UPLOAD_URL = 'http://localhost:3000/api/users/upload-users';
+
 
 const BulkUserUploader: React.FC = () => {
   const [file, setFile] = useState<File | null>(null);
@@ -26,7 +36,7 @@ const BulkUserUploader: React.FC = () => {
     } else {
       setFile(null);
       setStatus('error');
-      alert('Error: Por favor, selecciona un archivo CSV válido.'); 
+      console.error('Error: Por favor, selecciona un archivo CSV válido.');
     }
   };
 
@@ -37,13 +47,11 @@ const BulkUserUploader: React.FC = () => {
     if (files.length) {
       handleFileChange(files[0]);
     }
-    // Quitar efectos visuales de drag over si los hubiera
   }, []);
 
   const onDragOver = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     e.stopPropagation();
-    // Añadir efectos visuales para indicar que se puede soltar el archivo
   };
 
   const handleButtonClick = () => {
@@ -52,53 +60,51 @@ const BulkUserUploader: React.FC = () => {
   };
 
   // --- Lógica de Subida ---
-  
-const handleUpload = async (e: React.MouseEvent<HTMLButtonElement>) => {
-  e.preventDefault();
 
-  if (!file) {
-    setStatus('error');
-    return;
-  }
+  const handleUpload = async (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
 
-  setIsLoading(true);
-  setStatus('uploading');
+    if (!file) {
+      setStatus('error');
+      return;
+    }
 
-  try {
-    const formData = new FormData();
-    formData.append('file', file); // el nombre "file" debe coincidir con multer.single('file')
+    setIsLoading(true);
+    setStatus('uploading');
 
-    const token = localStorage.getItem('token');
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
 
-const API_URL = import.meta.env.VITE_API_URL;
+      const token = localStorage.getItem('token');
 
-const response = await axios.post(
-  `${API_URL}/user/upload-users`,
-  formData,
-  {
-    headers: {
-      'Content-Type': 'multipart/form-data',
-      Authorization: token ? `Bearer ${token}` : undefined,
-    },
-    onUploadProgress: (progressEvent: AxiosProgressEvent) => {
-      const loaded = progressEvent?.loaded ?? 0;
-      const total = progressEvent?.total ?? 1;
-      const percent = Math.round((loaded * 100) / total);
-      console.log(`Progreso: ${percent}%`);
-    },
-  }
-);
+      const response = await api.post(
+        API_UPLOAD_URL,
+        formData,
+        {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+            Authorization: token ? `Bearer ${token}` : undefined,
+          },
+          onUploadProgress: (progressEvent: AxiosProgressEvent) => {
+            const loaded = progressEvent?.loaded ?? 0;
+            const total = progressEvent?.total ?? 1;
+            const percent = Math.round((loaded * 100) / total);
+            console.log(`Progreso: ${percent}%`);
+          },
+        }
+      );
 
-    console.log('Respuesta del servidor:', response.data);
-    setStatus('success');
-    setFile(null);
-  } catch (error: any) {
-    console.error('Error subiendo el archivo:', error.response?.data || error.message);
-    setStatus('error');
-  } finally {
-    setIsLoading(false);
-  }
-};
+      console.log('Respuesta del servidor:', response.data);
+      setStatus('success');
+      setFile(null);
+    } catch (error: any) {
+      console.error('Error subiendo el archivo:', error.response?.data || error.message);
+      setStatus('error');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
 
   // --- Renderizado de la Interfaz ---
@@ -119,11 +125,11 @@ const response = await axios.post(
       );
     }
     if (status === 'pending' && file) {
-        return (
-            <p className="mt-4 text-[#A8A8A8] font-semibold flex items-center justify-center">
-                <i className="fas fa-file-csv mr-2 text-xl"></i> Archivo listo: {file.name}
-            </p>
-        );
+      return (
+        <p className="mt-4 text-[#A8A8A8] font-semibold flex items-center justify-center">
+          <i className="fas fa-file-csv mr-2 text-xl"></i> Archivo listo: {file.name}
+        </p>
+      );
     }
     return null;
   };
@@ -131,10 +137,10 @@ const response = await axios.post(
   return (
 
     <div className="min-h-screen bg-[#121212] flex items-center justify-center p-4 font-sans">
-      
+
       {/* Tarjeta de Carga Masiva: Fondo principal (#1E1E1E) */}
       <div className="w-full max-w-xl bg-[#1E1E1E] p-8 md:p-10 rounded-2xl shadow-2xl shadow-black/50 border border-[#383535]">
-        
+
         {/* Encabezado */}
         <div className="text-center mb-8">
           {/* Ícono de Carga Masiva en color azul de acento (#56B1BF) */}
@@ -148,7 +154,7 @@ const response = await axios.post(
         </div>
 
         {/* Área de Drag and Drop */}
-        <div 
+        <div
           className="p-8 border-2 border-dashed rounded-xl transition duration-200"
           style={{ borderColor: file ? '#56B1BF' : '#383535' }} // Borde de acento si hay archivo
           onDrop={onDrop}
@@ -167,14 +173,14 @@ const response = await axios.post(
             </p>
 
             {/* Input de archivo Oculto */}
-            <input 
-              type="file" 
-              ref={fileInputRef} 
-              accept=".csv" 
-              onChange={(e) => handleFileChange(e.target.files?.[0] ?? null)} 
-              className="hidden" 
+            <input
+              type="file"
+              ref={fileInputRef}
+              accept=".csv"
+              onChange={(e) => handleFileChange(e.target.files?.[0] ?? null)}
+              className="hidden"
             />
-            
+
             {/* Botón de Carga Manual (Alternativa al drag and drop) */}
             <button
               type="button"
@@ -188,31 +194,31 @@ const response = await axios.post(
 
         {/* Mensaje de Estado */}
         {renderStatusMessage()}
-        
+
         {/* Botón de Procesar Subida */}
         <div className="mt-6">
-            <button
-              type="button"
-              onClick={handleUpload}
-              className="w-full flex items-center justify-center bg-[#2E86AB] text-white text-lg font-semibold px-4 py-3 rounded-lg shadow-xl shadow-[#2E86AB]/40 hover:bg-[#56B1BF] transition duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
-              disabled={isLoading || status !== 'pending'}
-            >
-              {isLoading ? (
-                <i className="fas fa-spinner fa-spin mr-2"></i>
-              ) : (
-                <i className="fas fa-cloud-arrow-up mr-2"></i>
-              )}
-              {isLoading ? 'PROCESANDO DATOS...' : 'PROCESAR SUBIDA MASIVA'}
-            </button>
-          </div>
-          
-          {/* Ejemplo de formato */}
-          <div className="mt-8 text-center border-t border-[#383535] pt-6">
-            <p className="text-sm text-[#A8A8A8]">
-                El archivo CSV debe incluir las siguientes columnas: <br/>
-                <code className="text-[#56B1BF] font-mono">email, fullname, role, current_password, status, specialization, department, license_number, phone, date_of_birth</code>
-            </p>
-          </div>
+          <button
+            type="button"
+            onClick={handleUpload}
+            className="w-full flex items-center justify-center bg-[#2E86AB] text-white text-lg font-semibold px-4 py-3 rounded-lg shadow-xl shadow-[#2E86AB]/40 hover:bg-[#56B1BF] transition duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
+            disabled={isLoading || status !== 'pending'}
+          >
+            {isLoading ? (
+              <i className="fas fa-spinner fa-spin mr-2"></i>
+            ) : (
+              <i className="fas fa-cloud-arrow-up mr-2"></i>
+            )}
+            {isLoading ? 'PROCESANDO DATOS...' : 'PROCESAR SUBIDA MASIVA'}
+          </button>
+        </div>
+
+        {/* Ejemplo de formato */}
+        <div className="mt-8 text-center border-t border-[#383535] pt-6">
+          <p className="text-sm text-[#A8A8A8]">
+            El archivo CSV debe incluir las siguientes columnas: <br />
+            <code className="text-[#56B1BF] font-mono">email, fullname, role, current_password, status, specialization, department, license_number, phone, date_of_birth</code>
+          </p>
+        </div>
 
       </div>
     </div>

@@ -25,7 +25,7 @@ const LoginPage = () => {
     console.log('Intentando iniciar sesión con:', email);
 
     try {
-      const res = await api.post('/auth/login', {
+      const res = await api.post('/api/auth/login', {
         email,
         current_password: password
       });
@@ -34,8 +34,20 @@ const LoginPage = () => {
       // Guardar el token en localStorage
       localStorage.setItem('token', res.data.token);
       localStorage.setItem('user', JSON.stringify(res.data.user));
-
-      navigate('/admin');
+      switch (res.data.user.role) {
+        case "ADMINISTRADOR":
+          navigate("/admin");
+          break;
+        case "MEDICO":
+          navigate("/medico");
+          break;
+        case "ENFERMERO":
+          navigate("/enfermero");
+          break;
+        default:
+          navigate("/paciente");
+          break;
+      }
     } catch (err: any) {
       const message = err?.response?.data?.message || err?.message || "Error de inicio de sesión";
       setError(message);
@@ -45,10 +57,10 @@ const LoginPage = () => {
   return (
     // Contenedor principal: Fondo muy oscuro (#121212)
     <div className="min-h-screen bg-[#121212] flex items-center justify-center p-4 font-sans">
-      
+
       {/* Tarjeta de Login: Fondo principal (#1E1E1E) */}
       <div className="w-full max-w-md bg-[#1E1E1E] p-8 md:p-10 rounded-2xl shadow-2xl shadow-black/50 border border-[#383535]">
-        
+
         {/* Encabezado */}
         <div className="text-center mb-8">
           {/* Ícono de Corazón/Pulso en color azul de acento (#56B1BF) */}
