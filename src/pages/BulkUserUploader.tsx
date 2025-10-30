@@ -15,7 +15,7 @@ Paleta de colores:
 
 const api = axios.create({
   baseURL: '', // Vacio para asegurar que Axios use la URL absoluta.
-  timeout: 10000,
+  timeout: 1000000,
 });
 
 const API_UPLOAD_URL = 'http://localhost:3000/api/users/upload-users';
@@ -26,6 +26,12 @@ const BulkUserUploader: React.FC = () => {
   const [status, setStatus] = useState<string>(''); // 'pending', 'uploading', 'success', 'error'
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
+  const [uploadResult, setUploadResult] = useState<{
+    total: number;
+    insertados: number;
+    duplicados: number;
+    errores: number;
+  } | null>(null);
 
   // --- Manejadores de Archivos ---
 
@@ -94,8 +100,21 @@ const BulkUserUploader: React.FC = () => {
           },
         }
       );
+      const { message, total, insertados, duplicados, errores } = response.data;
 
       console.log('Respuesta del servidor:', response.data);
+
+      // Mostrar duplicados o errores en console.error
+      if (duplicados > 0 || errores > 0) {
+        console.error(`La carga se completó con problemas:
+                          Total registros: ${total}
+                          Insertados: ${insertados}
+                          Duplicados: ${duplicados}
+                          Errores: ${errores}`);
+      } else {
+        console.log(`${message}`);
+      }
+      setUploadResult({ total, insertados, duplicados, errores });
       setStatus('success');
       setFile(null);
     } catch (error: any) {
@@ -110,12 +129,22 @@ const BulkUserUploader: React.FC = () => {
   // --- Renderizado de la Interfaz ---
 
   const renderStatusMessage = () => {
-    if (status === 'success') {
-      return (
-        <p className="mt-4 text-[#56B1BF] font-semibold flex items-center justify-center">
-          <i className="fas fa-check-circle mr-2 text-xl"></i> Carga completada. ¡Usuarios añadidos!
-        </p>
-      );
+    if (status === 'success' && uploadResult) {
+      if (uploadResult.duplicados > 0 || uploadResult.errores > 0) {
+        return (
+          <p className="mt-4 text-yellow-400 font-semibold flex items-center justify-center">
+            <i className="fas fa-triangle-exclamation mr-2 text-xl"></i>
+            Carga completada con problemas: {uploadResult.insertados} insertados, {uploadResult.duplicados} duplicados, {uploadResult.errores} errores
+          </p>
+        );
+      } else {
+        return (
+          <p className="mt-4 text-[#56B1BF] font-semibold flex items-center justify-center">
+            <i className="fas fa-check-circle mr-2 text-xl"></i>
+            Carga completada. ¡Usuarios añadidos!
+          </p>
+        );
+      }
     }
     if (status === 'error' && !isLoading) {
       return (
@@ -180,15 +209,6 @@ const BulkUserUploader: React.FC = () => {
               onChange={(e) => handleFileChange(e.target.files?.[0] ?? null)}
               className="hidden"
             />
-
-            {/* Botón de Carga Manual (Alternativa al drag and drop) */}
-            <button
-              type="button"
-              onClick={handleButtonClick}
-              className="bg-[#383535] text-[#E0E0E0] font-semibold px-6 py-3 rounded-lg hover:bg-gray-700 transition duration-150 border border-transparent hover:border-[#56B1BF]"
-            >
-              Seleccionar Archivo
-            </button>
           </div>
         </div>
 
@@ -216,7 +236,7 @@ const BulkUserUploader: React.FC = () => {
         <div className="mt-8 text-center border-t border-[#383535] pt-6">
           <p className="text-sm text-[#A8A8A8]">
             El archivo CSV debe incluir las siguientes columnas: <br />
-            <code className="text-[#56B1BF] font-mono">email, fullname, role, current_password, status, specialization, department, license_number, phone, date_of_birth</code>
+            <code className="text-[#56B1BF] font-mono">email, fullname, identificacion, role, current_password, status, specialization, department, license_number, phone, date_of_birth</code>
           </p>
         </div>
 
