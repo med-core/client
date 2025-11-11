@@ -1,24 +1,11 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 
-interface User {
-  id: number;
-  fullname: string;
-  email: string;
-  role: string;
-  status: string;
-  phone: string;
-  date_of_birth: string | null;
-  specialization: string | null;
-  department: string | null;
-  license_number: string | null;
-}
-
 const ROLES = ["Todos", "ADMINISTRADOR", "MEDICO", "ENFERMERO", "PACIENTE"];
 
 
-const UserList: React.FC = () => {
-  const [users, setUsers] = useState<User[]>([]);
+const UserList = () => {
+  const [users, setUsers] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedRole, setSelectedRole] = useState("Todos");
   const [loading, setLoading] = useState(true);
@@ -52,21 +39,21 @@ const UserList: React.FC = () => {
 
   const totalPages = Math.ceil(filteredUsers.length / usersPerPage);
 
-  const handlePageChange = (page: number) => {
+  const handlePageChange = (page) => {
     setCurrentPage(page);
   };
 
-  const handleEdit = (id: number) => {
+  const handleEdit = (id) => {
     alert(`Editar usuario ID: ${id}`);
   };
 
-  const handleDelete = (id: number) => {
+  const handleDelete = (id) => {
     if (window.confirm(`¿Seguro deseas eliminar al usuario ${id}?`)) {
       setUsers(users.filter((u) => u.id !== id));
     }
   };
 
-  const getStatusColor = (status: string) => {
+  const getStatusColor = (status) => {
     switch (status) {
       case "ACTIVE":
         return "text-green-400 bg-green-900/40";
@@ -79,7 +66,7 @@ const UserList: React.FC = () => {
     }
   };
 
-  const getRoleBadgeColor = (role: string) => {
+  const getRoleBadgeColor = (role) => {
     switch (role) {
       case "ADMINISTRADOR":
         return "bg-[#2E86AB] text-white";

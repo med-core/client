@@ -20,7 +20,7 @@ const LoginPage = () => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState("");
   const navigate = useNavigate();
-  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
     console.log('Intentando iniciar sesión con:', email);
 
@@ -48,7 +48,7 @@ const LoginPage = () => {
           navigate("/paciente");
           break;
       }
-    } catch (err: any) {
+    } catch (err) {
       const message = err?.response?.data?.message || err?.message || "Error de inicio de sesión";
       setError(message);
     }

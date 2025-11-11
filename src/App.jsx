@@ -1,13 +1,15 @@
 import './index.css';
-import type { ReactNode } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import AdminPage from "./pages/AdminPage";
-import LogInPage from "./pages/LogInPage";
-import HomePage from "./pages/HomePage";
-import BulkUserUploader from './pages/BulkUserUploader';
-import ListUsers from './pages/ListUsers';
+import AdminPage from "./pages/AdminPage.jsx";
+import LogInPage from "./pages/LogInPage.jsx";
+import HomePage from "./pages/HomePage.jsx";
+import VerifyEmailPage from './pages/VerifyEmailPage.jsx';
+import BulkUserUploader from './pages/BulkUserUploader.jsx';
+import ListUsers from './pages/ListUsers.jsx';
+import { Toaster } from 'react-hot-toast';
+<Toaster position="top-right" />
 function App() {
-  function PrivateRoute({ children }: { children: ReactNode }) {
+  function PrivateRoute({ children }) {
     const token = localStorage.getItem('token');
     return token ? children : <Navigate to="/login" />;
   }
@@ -16,6 +18,7 @@ function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<HomePage></HomePage>} />
+          <Route path='/verify-email' element={<VerifyEmailPage></VerifyEmailPage>}/>
           <Route path="/login" element={<LogInPage></LogInPage>} />
           <Route path="/admin" element={<PrivateRoute><AdminPage /></PrivateRoute>} />
           <Route path="/admin/upload-users" element={<PrivateRoute><BulkUserUploader /></PrivateRoute>} />
